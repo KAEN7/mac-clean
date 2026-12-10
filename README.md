@@ -1,3 +1,5 @@
+<img src="icon.png" width="128" alt="mac-clean icon">
+
 # mac-clean
 
 A simple script to find the cause and reclaim space when macOS "System Data" grows abnormally large.

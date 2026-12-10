@@ -1,54 +1,54 @@
 # mac-clean
 
-macOS에서 "시스템 데이터"가 비정상적으로 많이 차지될 때 원인을 찾고 공간을 확보하는 간단한 스크립트입니다.
+A simple script to find the cause and reclaim space when macOS "System Data" grows abnormally large.
 
-개인적인 문제를 해결하려고 만들어서 쓰던 것을 공익을 위해 공개합니다.
+I made it to fix a problem on my own Mac, and I'm sharing it publicly in case it helps others.
 
-## 배경
+## Background
 
-- "시스템 데이터"가 불어나는 경우, 숨은 시스템 폴더가 범인인 경우가 많습니다.
-- 실제 사례: 아이콘 캐시(`/Library/Caches/com.apple.iconservices.store`)가 고장 나 155GB까지 불어난 적이 있습니다. 지우면 macOS가 다시 만듭니다.
+- When "System Data" grows, hidden system folders are often the culprit.
+- Real case: a broken icon cache (`/Library/Caches/com.apple.iconservices.store`) grew to 155GB. Deleting it is safe; macOS recreates it.
 
-## 하는 일
+## What it does
 
-1. 지워도 다시 만들어지는 캐시를 지워 공간을 바로 확보합니다.
+1. Frees space immediately by deleting caches that macOS recreates.
    - `~/Library/Caches/*`
-   - npm 캐시, pnpm store (설치된 경우)
-2. 숨은 시스템 폴더 크기를 보여 줍니다.
-   - `.Spotlight-V100`, `.fseventsd`, `.DocumentRevisions-V100`, Spotlight DB, `/private/var/folders`
-3. 아이콘 캐시가 1GB 이상이면 지우고 관련 프로세스를 다시 시작합니다.
-4. Spotlight 색인이나 fseventsd 기록이 10GB를 넘으면, 초기화할지 물어봅니다. `y`라고 답한 경우에만 실행합니다.
+   - npm cache and pnpm store (when installed)
+2. Shows the size of hidden system folders.
+   - `.Spotlight-V100`, `.fseventsd`, `.DocumentRevisions-V100`, the Spotlight database, and `/private/var/folders`
+3. Deletes the icon cache if it is 1GB or larger, then restarts the related processes.
+4. If the Spotlight index or fseventsd logs exceed 10GB, asks whether to reset them. It only runs if you answer `y`.
 
-## 사용법
+## Usage
 
 ```bash
 chmod +x mac-clean
 ./mac-clean
 ```
 
-자주 쓸 경우 PATH에 넣어두면 됩니다.
+To use it regularly, put it on your PATH:
 
 ```bash
 cp mac-clean /usr/local/bin/mac-clean
 mac-clean
 ```
 
-## 준비 사항
+## Requirements
 
-- macOS 전용입니다.
-- 일부 폴더 크기를 읽으려면 관리자 비밀번호(`sudo`)가 필요합니다.
-- 숨은 폴더 크기를 제대로 보려면 터미널에 **전체 디스크 접근 권한**이 있어야 합니다.
-  - 시스템 설정 > 개인정보 보호 및 보안 > 전체 디스크 접근 권한에서 터미널을 켠 뒤, 터미널을 다시 여세요.
+- macOS only.
+- An admin password (`sudo`) is needed to read some folders.
+- Terminal needs **Full Disk Access** to see hidden folder sizes properly.
+  - System Settings > Privacy & Security > Full Disk Access, enable Terminal, then reopen Terminal.
 
-## ⚠️ 주의
+## ⚠️ Caution
 
-- 사용에는 주의가 필요합니다. 이 스크립트는 캐시와 시스템 기록을 지웁니다.
-- 실행 전에 내용을 읽고, 무엇을 지우는지 이해한 뒤 사용하세요.
-- Spotlight 색인을 초기화하면 다시 만드는 데 몇 시간 걸릴 수 있고, 그 동안 검색이 느릴 수 있습니다.
-- fseventsd 기록을 지운 뒤에는 재시동이 필요합니다. macOS가 기록을 새로 만듭니다.
-- 중요한 작업 중이거나 백업이 없는 상태에서는 실행하지 마세요.
-- 사용에 따른 책임은 사용자에게 있습니다.
+- Use with caution. This script deletes caches and system logs.
+- Read it first and understand what it deletes before running it.
+- Rebuilding the Spotlight index can take a few hours, and search may be slow during that time.
+- After deleting fseventsd logs, restart. macOS recreates them.
+- Don't run it during important work or without a backup.
+- You are responsible for your use.
 
-## 라이선스
+## License
 
-MIT License. 자세한 내용은 `LICENSE` 파일을 참고하세요.
+MIT License. See `LICENSE` for details.

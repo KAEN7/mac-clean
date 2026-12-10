@@ -1,0 +1,59 @@
+#!/bin/bash
+# mac-clean
+# - 지워도 다시 만들어지는 캐시를 지워 공간을 바로 확보한다.
+# - "시스템 데이터"가 불어날 때 자주 범인인 숨은 시스템 폴더 크기를 보여 준다.
+# - Spotlight 색인이나 fseventsd 기록이 10GB를 넘으면 초기화할지 묻는다.
+# 사용법: mac-clean   (숨은 폴더를 보려면 터미널에 "전체 디스크 접근 권한"이 있어야 한다)
+
+free_space() { df -h /System/Volumes/Data | awk 'NR==2 {print $4}'; }
+
+echo "정리 전 남은 공간: $(free_space)"
+
+echo "캐시 지우는 중..."
+rm -rf ~/Library/Caches/* 2>/dev/null
+command -v npm >/dev/null && npm cache clean --force >/dev/null 2>&1
+command -v pnpm >/dev/null && pnpm store prune >/dev/null 2>&1
+
+echo "정리 후 남은 공간: $(free_space)"
+echo
+
+echo "숨은 시스템 폴더 크기 (관리자 비밀번호 필요)"
+DATA=/System/Volumes/Data
+SPOTLIGHT="$DATA/.Spotlight-V100"
+FSEVENTS="$DATA/.fseventsd"
+sudo du -sh "$SPOTLIGHT" "$FSEVENTS" "$DATA/.DocumentRevisions-V100" /private/var/db/Spotlight-V100 /private/var/folders 2>&1
+
+# 크기를 GB 정수로 돌려준다. 못 읽으면 0.
+size_gb() { sudo du -sk "$1" 2>/dev/null | awk '{print int($1 / 1024 / 1024)}'; }
+
+# 실제 범인이었던 곳: 아이콘 캐시가 고장 나 155GB까지 불어난 적이 있다. 지우면 macOS가 다시 만든다.
+ICON_CACHE=/Library/Caches/com.apple.iconservices.store
+icon_gb=$(sudo du -sk "$ICON_CACHE" 2>/dev/null | awk '{print int($1 / 1024 / 1024)}')
+if [ "${icon_gb:-0}" -ge 1 ]; then
+    echo "아이콘 캐시가 ${icon_gb}GB라서 지웁니다."
+    sudo rm -rf "$ICON_CACHE"
+    sudo killall iconservicesd iconservicesagent 2>/dev/null
+    killall Dock Finder 2>/dev/null
+fi
+
+if ! sudo du -sk "$SPOTLIGHT" >/dev/null 2>&1; then
+    echo "⚠️  Spotlight 색인 크기를 못 읽었습니다. 터미널에 '전체 디스크 접근 권한'을 켜고 터미널을 다시 연 뒤 실행하세요."
+fi
+
+spotlight_gb=$(size_gb "$SPOTLIGHT")
+if [ "${spotlight_gb:-0}" -ge 10 ]; then
+    read -r -p "Spotlight 색인이 ${spotlight_gb}GB입니다. 지우고 다시 만들까요? [y/N] " answer
+    [ "$answer" = "y" ] && sudo mdutil -E / && echo "색인을 다시 만드는 중입니다. 몇 시간 동안 검색이 느릴 수 있습니다."
+fi
+
+fsevents_gb=$(size_gb "$FSEVENTS")
+if [ "${fsevents_gb:-0}" -ge 10 ]; then
+    read -r -p "fseventsd 기록이 ${fsevents_gb}GB입니다. 지우고 재시동할까요? [y/N] " answer
+    if [ "$answer" = "y" ]; then
+        sudo rm -rf "$FSEVENTS"/*
+        echo "지웠습니다. 지금 재시동하세요. macOS가 기록을 새로 만듭니다."
+    fi
+fi
+
+echo
+echo "최종 남은 공간: $(free_space)"
